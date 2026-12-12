@@ -48,6 +48,21 @@ def main() -> None:
     if "\n" in written or "\r" in written:
         print("error: entry is not a single line", file=sys.stderr)
         raise SystemExit(1)
+    # Strict UTF-8 round-trip on the raw bytes, so an invalid sequence
+    # hidden by a lenient read cannot reach the sealed gate.
+    with open(path, "rb") as fh:
+        raw = fh.read()
+    try:
+        decoded = raw.decode("utf-8", errors="strict")
+    except UnicodeDecodeError as exc:
+        print(f"error: entry is not valid UTF-8: {exc}", file=sys.stderr)
+        raise SystemExit(1)
+    if decoded != LINE or not decoded.endswith("."):
+        print("error: entry does not match the intended excuse", file=sys.stderr)
+        raise SystemExit(1)
+    if any(ord(ch) < 32 for ch in decoded):
+        print("error: entry contains a control character", file=sys.stderr)
+        raise SystemExit(1)
     print(f"{path} ({len(written.encode('utf-8'))} bytes, {len(written)} characters)")
 
 
